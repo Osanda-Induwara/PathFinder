@@ -1,3 +1,9 @@
 /anaconda_projects
 /data
 /desktop.ini
+
+frontend/node_modules/
+frontend/dist/
+ml/artifacts/
+__pycache__/
+*.pyc
