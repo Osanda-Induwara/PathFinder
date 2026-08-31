@@ -19,6 +19,7 @@ function CourseCard({ course, onSelect, selected }) {
       <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-600">
         <span>{course.level}</span><span>{course.content_duration} hrs</span><span>{formatNumber(course.num_subscribers)} learners</span>
       </div>
+      {course.explanation && <p className="mt-4 border-t border-ink/10 pt-3 text-xs leading-relaxed text-slate-500">{course.explanation}</p>}
     </button>
   );
 }
@@ -26,11 +27,13 @@ function CourseCard({ course, onSelect, selected }) {
 function App() {
   const [courses, setCourses] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
+  const [learningPath, setLearningPath] = useState([]);
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState({ subject: "", level: "", is_paid: "" });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [profile, setProfile] = useState({ subject: "web development", level: "beginner level", hours_per_week: 5, is_paid: "" });
 
   useEffect(() => {
     async function loadCourses() {
@@ -66,6 +69,17 @@ function App() {
     } catch { setError("Recommendations could not be loaded for this course."); }
   }
 
+  async function buildLearningPath(event) {
+    event.preventDefault(); setError("");
+    try {
+      const params = { ...profile, hours_per_week: Number(profile.hours_per_week) };
+      if (params.is_paid === "") delete params.is_paid;
+      const response = await api.post("/learning-path", params);
+      setLearningPath(response.data.learning_path);
+      requestAnimationFrame(() => document.getElementById("personalized-route")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    } catch { setError("A learning path could not be created for that profile."); }
+  }
+
   return (
     <main className="min-h-screen bg-paper text-ink">
       <header className="border-b border-ink/10">
@@ -94,6 +108,15 @@ function App() {
             <label className="filter-label">Level<select value={filters.level} onChange={(e) => setFilters({ ...filters, level: e.target.value })}><option value="">All levels</option><option>beginner level</option><option>intermediate level</option><option>expert level</option><option>all levels</option></select></label>
             <label className="filter-label">Access<select value={filters.is_paid} onChange={(e) => setFilters({ ...filters, is_paid: e.target.value })}><option value="">Paid + free</option><option value="true">Paid only</option><option value="false">Free only</option></select></label>
           </div>
+          <form onSubmit={buildLearningPath} className="mt-10 border-t border-ink/10 pt-6">
+            <p className="eyebrow text-moss">BUILD A PATH</p>
+            <div className="mt-4 space-y-4">
+              <label className="filter-label">Goal subject<input value={profile.subject} onChange={(e) => setProfile({ ...profile, subject: e.target.value })} className="rounded border border-ink/15 bg-white p-2 text-sm font-normal normal-case tracking-normal" /></label>
+              <label className="filter-label">Starting level<select value={profile.level} onChange={(e) => setProfile({ ...profile, level: e.target.value })}><option>beginner level</option><option>intermediate level</option><option>expert level</option></select></label>
+              <label className="filter-label">Hours per week<input type="number" min="1" max="100" value={profile.hours_per_week} onChange={(e) => setProfile({ ...profile, hours_per_week: e.target.value })} className="rounded border border-ink/15 bg-white p-2 text-sm font-normal normal-case tracking-normal" /></label>
+              <button className="w-full rounded-full bg-moss px-4 py-3 text-sm font-bold text-white transition hover:bg-ink">Generate path</button>
+            </div>
+          </form>
         </aside>
 
         <section>
@@ -102,6 +125,8 @@ function App() {
           {loading ? <p className="py-16 text-slate-500">Loading courses...</p> : courses.length ? <div className="grid gap-4 md:grid-cols-2">{courses.map((course) => <CourseCard key={course.course_title} course={course} onSelect={selectCourse} selected={selectedCourse?.course_title === course.course_title} />)}</div> : <p className="py-16 text-slate-500">No courses match that search.</p>}
         </section>
       </div>
+
+      {learningPath.length > 0 && <section id="personalized-route" className="scroll-mt-6 border-y border-ink/10 bg-white/50"><div className="mx-auto max-w-7xl px-6 py-12 lg:px-10"><p className="eyebrow text-moss">YOUR PERSONALIZED ROUTE</p><h2 className="mt-2 font-display text-4xl">A practical learning path</h2><p className="mt-3 text-sm text-slate-600">Goal matched to the {learningPath[0].subject} catalog.</p><div className="mt-8 grid gap-4 md:grid-cols-3">{learningPath.map((course) => <CourseCard key={course.course_title} course={course} onSelect={selectCourse} />)}</div></div></section>}
 
       {selectedCourse && <section className="recommendation-band"><div className="mx-auto max-w-7xl px-6 py-14 lg:px-10"><p className="eyebrow text-lime">BECAUSE YOU PICKED</p><h2 className="mt-3 max-w-3xl font-display text-4xl text-white">{selectedCourse.course_title}</h2><div className="mt-10 grid gap-4 md:grid-cols-3">{recommendations.map((course) => <CourseCard key={course.course_title} course={course} onSelect={selectCourse} />)}</div></div></section>}
     </main>
