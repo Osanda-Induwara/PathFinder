@@ -84,7 +84,7 @@ function App() {
     <main className="min-h-screen bg-paper text-ink">
       <header className="border-b border-ink/10">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
-          <div className="flex items-center gap-3"><span className="brand-mark">P</span><span className="font-display text-2xl">PathFinder</span></div>
+          <span className="font-display text-2xl">PathFinder</span>
           <span className="hidden text-xs font-bold uppercase tracking-[0.2em] text-moss sm:block">Learn with direction</span>
         </div>
       </header>
